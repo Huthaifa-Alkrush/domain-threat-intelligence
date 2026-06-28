@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+scikit-learn
+pandas
+numpy
+joblib
+dnspython
+cryptography
+geoip2
+neo4j
+requests
+matplotlib

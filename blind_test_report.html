@@ -1,0 +1,479 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>Blind Test Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0612;--ink:#f4f1fc;--ink2:#c4bce0;--dim:#8a82ad;--violet:#a374ff;
+--safe:#3ee8b0;--warn:#ffc24d;--danger:#ff5a78;--line:rgba(180,150,255,.16);
+--glass:rgba(40,30,72,.42);--mono:'JetBrains Mono',monospace;--disp:'Space Grotesk',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0612;color:var(--ink);font-family:var(--disp);padding:40px 28px 80px;
+background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(124,92,255,.18),transparent 60%);min-height:100vh}
+.wrap{max-width:1080px;margin:0 auto}
+h1{font-size:30px;font-weight:600;letter-spacing:-.5px;margin-bottom:4px}
+.sub{color:var(--dim);font-family:var(--mono);font-size:13px;margin-bottom:28px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+@media(max-width:720px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card .n{font-family:var(--mono);font-size:32px;font-weight:700;line-height:1}
+.card .n.g{color:var(--safe)}.card .n.v{color:var(--violet)}.card .n.w{color:var(--warn)}
+.card .c{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-top:8px}
+.note{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:22px;font-size:13.5px;color:var(--ink2);line-height:1.6}
+table{width:100%;border-collapse:collapse;background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th{text-align:left;padding:13px 16px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);border-bottom:1px solid var(--line);font-weight:600}
+td{padding:12px 16px;border-bottom:1px solid rgba(120,90,200,.1);font-size:13.5px}
+tr:last-child td{border-bottom:0}
+.dom{font-family:var(--mono);font-size:13px;word-break:break-all;max-width:280px}
+.mono{font-family:var(--mono)} .dim{color:var(--dim);font-size:12px}
+.ctr{text-align:center;font-weight:700;font-size:16px}
+.ctr.ok{color:var(--safe)} .ctr.no{color:var(--danger)}
+.t{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:6px}
+.t.malware{background:rgba(255,90,120,.14);color:var(--danger)}
+.t.phishing{background:rgba(255,194,77,.14);color:var(--warn)}
+.b{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:6px;white-space:nowrap}
+.b.mal{background:rgba(255,90,120,.16);color:var(--danger)}
+.b.phi{background:rgba(255,194,77,.16);color:var(--warn)}
+.b.ben{background:rgba(62,232,176,.14);color:var(--safe)}
+.b.ov{background:rgba(255,90,120,.2);color:var(--danger);border:1px solid rgba(255,90,120,.4)}
+.b.err{background:rgba(120,120,140,.2);color:var(--dim)}
+.foot{margin-top:24px;color:var(--dim);font-family:var(--mono);font-size:11px;text-align:center;line-height:1.8}
+</style></head><body><div class="wrap">
+<h1>Blind Detection Test</h1>
+<div class="sub">live feeds · URLhaus (malware) + OpenPhish (phishing) · 2026-06-26 20:07 UTC</div>
+<div class="cards">
+  <div class="card"><div class="n g">45%</div><div class="c">flagged malicious</div></div>
+  <div class="card"><div class="n v">32%</div><div class="c">exact class match</div></div>
+  <div class="card"><div class="n">60</div><div class="c">domains tested</div></div>
+  <div class="card"><div class="n w">2</div><div class="c">graph overrides</div></div>
+</div>
+<div class="note">
+<b>How to read this.</b> Every domain here was pulled live from public threat feeds and is confirmed malicious —
+so a correct result is the system flagging it as <b>malware</b> or <b>phishing</b> (the ✓ column).
+"Flagged malicious" is the detection rate over all 60 domains. "Exact class match" is the stricter
+test of naming the right family. 48/60 domains still had live, resolvable infrastructure at test time
+(80%) — taken-down domains with no DNS/TLS give the model nothing to read and are expected to score weakly.
+</div>
+<table>
+<thead><tr><th>domain</th><th>true</th><th>predicted</th><th>conf</th><th>ASN</th><th>age (d)</th><th>hit</th></tr></thead>
+<tbody><tr>
+        <td class="dom">sjc3.sabad724.bio</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">87%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">cdn.jsdelivr.net</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">100%</td>
+        <td class="mono dim">Fastly, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">pffvv3yw.22bahis-tr.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">85%</td>
+        <td class="mono dim">Cloudflare London, LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">gkn9py5i.honarrang.online</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">73%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">effc4p41.honardartarikh.xyz</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">66%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">drive.google.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ov">malicious · override</span></td>
+        <td class="mono">98%</td>
+        <td class="mono dim">Google LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">yvkbbq3e.1xdownload2023.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">83%</td>
+        <td class="mono dim">Cloudflare London, LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">arpt9xvl.1xdlbet.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">61%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">isgmj697.hesabdarishabahang.xyz</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">49%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">7sjngotr.1xsignupbet.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">48%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">areal.rj.gov.br</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">61%</td>
+        <td class="mono dim">Unified Layer</td>
+        <td class="mono dim">11106</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">qgyszj8a.abt90kade.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">61%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">diobenu2silva.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">51%</td>
+        <td class="mono dim">Advin Services LLC</td>
+        <td class="mono dim">336</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">testdomain.kognitivtrainer.de</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">60%</td>
+        <td class="mono dim">IONOS SE</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">server-830796.thatserver.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">93%</td>
+        <td class="mono dim">GoDaddy.com, LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">westcodex.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">72%</td>
+        <td class="mono dim">Oracle Corporation</td>
+        <td class="mono dim">374</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">sergiodiazcoach.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">66%</td>
+        <td class="mono dim">Oracle Corporation</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">jabalitowers.nexatestwp.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">59%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">centrodeinfusaocuritiba.com.br</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">87%</td>
+        <td class="mono dim">Oracle Corporation</td>
+        <td class="mono dim">2646</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">ravstore.cl</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b phi">phishing</span></td>
+        <td class="mono">62%</td>
+        <td class="mono dim">Oracle Corporation</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">360.intraserv.pl</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">86%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">kelvintahvieh.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">74%</td>
+        <td class="mono dim">Netmihan Communication Company Ltd</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">mythandmycelium.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">57%</td>
+        <td class="mono dim">Namecheap, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">www.v-care.hk</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">48%</td>
+        <td class="mono dim">HGC Global Communications Limited</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">00pq7d1j.1xboropartners.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">59%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">alkhateebholding.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">73%</td>
+        <td class="mono dim">Network Solutions, LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">doc.eagle-web-concept.fr</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">92%</td>
+        <td class="mono dim">O2switch SAS</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">rfhudhbz.313betsingup.casino</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">46%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">propertymgmtsoft.com</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">71%</td>
+        <td class="mono dim">Network Solutions, LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">trezor-trezorharwzt.webflow.io</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">87%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">trezerwalletsi.webflow.io</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">49%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">www.roblox.com.ml</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">73%</td>
+        <td class="mono dim">Neon Core Network LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">truzrewallt.webflow.io</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">54%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">veeam-guxmtnwo.4webshare.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">80%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">itsoft-snheamlf.4webshare.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">80%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">0qam1x6q.alobet.pro</td>
+        <td><span class="t malware">malware</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">73%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">www-itsoft.quickviewsnapchot.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">86%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">xfinity-auth.onrender.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">100%</td>
+        <td class="mono dim">Render</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">9000-firebase-link-1780823158578.cluster-wedahaehd5aywvfphtlyiyof4i.cloudworkstations.dev</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">100%</td>
+        <td class="mono dim">Google LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">eng-bridge-io.square.site</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">93%</td>
+        <td class="mono dim">Weebly, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">kiamdrive474exch.github.io</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">100%</td>
+        <td class="mono dim">Fastly, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">www.mottomuskk_olginix.godaddysites.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">92%</td>
+        <td class="mono dim">Amazon.com, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">netflixpayment.zite.so</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">57%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">iitssme1987-bit.github.io</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">100%</td>
+        <td class="mono dim">Fastly, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">itsoft-wpjhned.4webshare.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">80%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">handler-mobile.wcfiretraining.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">93%</td>
+        <td class="mono dim">Oracle Corporation</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">www.trezuriostart.blogspot.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">99%</td>
+        <td class="mono dim">Google LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">identityverificationgateway-meta-2026.xyz</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">86%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">mageners-ckecksnew-securryyti2026.sbs</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">85%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">www.o-shop.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">84%</td>
+        <td class="mono dim">Beyond.pl sp. z o.o.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">trezuriostart.blogspot.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">100%</td>
+        <td class="mono dim">Google LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">mubeenahmedyt789-dotcom.github.io</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">100%</td>
+        <td class="mono dim">Fastly, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">www.clone-netflix-alpha-two.vercel.app</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">92%</td>
+        <td class="mono dim">Amazon.com, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">office-mailaccess.com</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b mal">malware</span></td>
+        <td class="mono">35%</td>
+        <td class="mono dim">DigitalOcean, LLC</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">ipfs.io</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ov">malicious · override</span></td>
+        <td class="mono">99%</td>
+        <td class="mono dim">Protocol Labs</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">www.radardigitalacesso.digital</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">66%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">daana-dompetdigitall.rzci.my.id</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">87%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">postap.qpon</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b phi">phishing</span></td>
+        <td class="mono">63%</td>
+        <td class="mono dim">Tencent Building, Kejizhongyi Avenue</td>
+        <td class="mono dim">0</td>
+        <td class="ctr ok">✓</td></tr><tr>
+        <td class="dom">pichacohisecure.lat</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">51%</td>
+        <td class="mono dim">UNKNOWN</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr><tr>
+        <td class="dom">broken-violet-4e7chd02.lori183.workers.dev</td>
+        <td><span class="t phishing">phishing</span></td>
+        <td><span class="b ben">benign</span></td>
+        <td class="mono">91%</td>
+        <td class="mono dim">Cloudflare, Inc.</td>
+        <td class="mono dim">0</td>
+        <td class="ctr no">✗</td></tr></tbody></table>
+<div class="foot">Sentinel · infrastructure-only blind evaluation · generated against local /classify API</div>
+</div></body></html>

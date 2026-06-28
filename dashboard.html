@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel — Infrastructure Threat Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --violet:#a374ff; --violet2:#7c5cff; --indigo:#5b6cff;
+    --ink:#f4f1fc; --ink2:#c4bce0; --dim:#8a82ad; --faint:#564f73;
+    --safe:#3ee8b0; --warn:#ffc24d; --danger:#ff5a78;
+    --safe-g:rgba(62,232,176,.16); --warn-g:rgba(255,194,77,.16); --danger-g:rgba(255,90,120,.18);
+    --safe-l:rgba(62,232,176,.5); --warn-l:rgba(255,194,77,.5); --danger-l:rgba(255,90,120,.55);
+    --glass:rgba(40,30,72,.42); --glass-edge:rgba(180,150,255,.18); --glass-hi:rgba(255,255,255,.06);
+    --disp:'Space Grotesk',system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --r:20px; --ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:#0a0612; color:var(--ink); font-family:var(--disp);
+    min-height:100vh; font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  /* living gradient atmosphere */
+  .atmos{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+  .atmos::before,.atmos::after{content:""; position:absolute; border-radius:50%; filter:blur(90px); opacity:.55}
+  .atmos::before{width:680px;height:680px; background:radial-gradient(circle,#6e3cff,transparent 65%);
+    top:-280px; left:50%; transform:translateX(-50%); animation:drift1 22s ease-in-out infinite}
+  .atmos::after{width:520px;height:520px; background:radial-gradient(circle,#ff3d7a,transparent 68%);
+    top:-120px; right:-160px; opacity:.32; animation:drift2 26s ease-in-out infinite}
+  .blob3{position:fixed; width:560px;height:560px; border-radius:50%; filter:blur(100px); opacity:.30; z-index:0;
+    background:radial-gradient(circle,#2f7bff,transparent 65%); bottom:-260px; left:-140px; animation:drift3 30s ease-in-out infinite}
+  @keyframes drift1{50%{transform:translateX(-50%) translateY(40px) scale(1.1)}}
+  @keyframes drift2{50%{transform:translate(-60px,60px) scale(1.15)}}
+  @keyframes drift3{50%{transform:translate(80px,-50px) scale(1.1)}}
+
+  .wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:36px 26px 120px}
+
+  /* glass primitive */
+  .glass{background:var(--glass); backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border:1px solid var(--glass-edge); border-radius:var(--r);
+    box-shadow:0 18px 50px -20px rgba(0,0,0,.6), inset 0 1px 0 var(--glass-hi)}
+
+  header{display:flex; align-items:center; gap:14px; margin-bottom:46px}
+  .logo{display:flex; align-items:center; gap:13px}
+  .mark{width:44px; height:44px; border-radius:13px; display:grid; place-items:center;
+    background:linear-gradient(135deg,#8b5cff,#5b6cff); box-shadow:0 8px 24px -6px rgba(124,92,255,.7), inset 0 1px 0 rgba(255,255,255,.3)}
+  .mark svg{width:24px;height:24px}
+  .logo .name{font-weight:700; font-size:21px; letter-spacing:-.3px}
+  .logo .name b{color:var(--violet)}
+  .logo .tag{font-size:12px; color:var(--dim); font-family:var(--mono); letter-spacing:.5px; margin-top:2px}
+  header .meta{margin-left:auto; display:flex; gap:14px; align-items:center}
+  .pill{padding:10px 16px; border-radius:14px; text-align:center}
+  .pill .v{font-family:var(--mono); font-size:16px; font-weight:700; color:var(--ink); line-height:1}
+  .pill .v.up{color:var(--safe)}
+  .pill .l{font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:.8px; margin-top:4px}
+  .pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--safe);display:inline-block;margin-right:6px;
+    box-shadow:0 0 8px var(--safe);animation:livedot 2s infinite}
+  @keyframes livedot{0%,100%{opacity:1}50%{opacity:.4}}
+
+  .hero{text-align:center; margin:24px 0 38px}
+  .hero h1{font-size:46px; font-weight:600; letter-spacing:-1.4px; line-height:1.1; margin-bottom:18px; color:#fff}
+  .hero h1 em{font-style:normal; background:linear-gradient(120deg,#b18cff,#ff8fb0);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
+  .hero p{color:var(--ink2); font-size:17.5px; max-width:600px; margin:0 auto; line-height:1.6}
+
+  .searchwrap{max-width:740px; margin:36px auto 0}
+  .search{display:flex; align-items:center; padding:8px 8px 8px 22px; border-radius:var(--r);
+    background:var(--glass); backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border:1px solid var(--glass-edge); box-shadow:0 18px 50px -20px rgba(0,0,0,.6), inset 0 1px 0 var(--glass-hi); transition:.2s var(--ease)}
+  .search:focus-within{border-color:rgba(163,116,255,.6); box-shadow:0 0 0 4px rgba(124,92,255,.2),0 18px 50px -20px rgba(0,0,0,.6)}
+  .search .ic{color:var(--violet); display:flex; margin-right:12px}
+  .search input{flex:1; background:transparent; border:0; outline:none; color:var(--ink);
+    font-family:var(--mono); font-size:17px; padding:14px 0}
+  .search input::placeholder{color:var(--faint)}
+  .search button{display:flex; align-items:center; gap:9px; border:0; border-radius:13px; padding:15px 26px;
+    background:linear-gradient(120deg,#8b5cff,#6a4dff); color:#fff; box-shadow:0 8px 22px -6px rgba(124,92,255,.7);
+    font-family:var(--disp); font-weight:700; font-size:16px; cursor:pointer; transition:.18s var(--ease); min-height:50px}
+  .search button:hover:not(:disabled){transform:translateY(-1px); box-shadow:0 12px 28px -6px rgba(124,92,255,.85)}
+  .search button:disabled{opacity:.55; cursor:wait}
+  .search button .spin{display:none}
+  .search.busy button .spin{display:block; animation:spin .7s linear infinite}
+  .search.busy button .txt,.search.busy button .arrow{display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .chips{display:flex; gap:10px; justify-content:center; margin-top:18px; flex-wrap:wrap}
+  .chips .lbl{font-size:13px; color:var(--dim); font-family:var(--mono); align-self:center}
+  .chip{font-family:var(--mono); font-size:13px; color:var(--ink2); padding:9px 16px; border-radius:22px; cursor:pointer;
+    background:rgba(60,45,100,.35); border:1px solid var(--glass-edge); transition:.16s var(--ease); min-height:38px}
+  .chip:hover{border-color:rgba(163,116,255,.55); color:#fff; transform:translateY(-1px); background:rgba(80,60,140,.45)}
+
+  #loading{display:none; text-align:center; padding:70px 0}
+  .scan{width:54px;height:54px;margin:0 auto 22px}
+  .scan svg{width:54px;height:54px;animation:spin 1.4s linear infinite}
+  #loading .t{color:var(--ink2); font-family:var(--mono); font-size:15px}
+  #loading .t b{color:var(--violet)}
+  #error{display:none; max-width:740px; margin:26px auto 0; padding:18px 20px; border-radius:var(--r);
+    border:1px solid var(--danger-l); background:var(--danger-g); color:#ffc6d2; font-size:15px; align-items:flex-start; gap:13px}
+  #error svg{flex-shrink:0; margin-top:2px}
+
+  #out{display:none}
+  .reveal{opacity:0; transform:translateY(18px); animation:rise .6s var(--ease) forwards}
+  @keyframes rise{to{opacity:1; transform:none}}
+
+  /* verdict banner */
+  .banner{border-radius:24px; padding:32px 34px; margin-bottom:20px; position:relative; overflow:hidden; display:flex; align-items:center; gap:28px;
+    backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%); border:1px solid var(--glass-edge);
+    box-shadow:0 18px 50px -20px rgba(0,0,0,.6), inset 0 1px 0 var(--glass-hi)}
+  .banner.safe{background:linear-gradient(120deg,var(--safe-g),rgba(40,30,72,.42) 70%); border-color:var(--safe-l)}
+  .banner.warn{background:linear-gradient(120deg,var(--warn-g),rgba(40,30,72,.42) 70%); border-color:var(--warn-l)}
+  .banner.danger{background:linear-gradient(120deg,var(--danger-g),rgba(40,30,72,.42) 70%); border-color:var(--danger-l)}
+  .banner .shield{width:74px;height:74px;border-radius:19px;display:grid;place-items:center;flex-shrink:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+  .banner.safe .shield{background:var(--safe-g);border:1.5px solid var(--safe-l); box-shadow:0 0 28px -4px var(--safe-l), inset 0 1px 0 rgba(255,255,255,.15)}
+  .banner.warn .shield{background:var(--warn-g);border:1.5px solid var(--warn-l); box-shadow:0 0 28px -4px var(--warn-l), inset 0 1px 0 rgba(255,255,255,.15)}
+  .banner.danger .shield{background:var(--danger-g);border:1.5px solid var(--danger-l); box-shadow:0 0 32px -2px var(--danger-l), inset 0 1px 0 rgba(255,255,255,.15)}
+  .banner .shield svg{width:38px;height:38px}
+  .banner.safe .shield svg{stroke:var(--safe)} .banner.warn .shield svg{stroke:var(--warn)} .banner.danger .shield svg{stroke:var(--danger)}
+  .banner .vinfo{flex:1; min-width:0}
+  .banner .domain{font-family:var(--mono); font-size:16px; color:var(--ink2); margin-bottom:8px; word-break:break-all}
+  .banner .label{font-size:42px; font-weight:700; letter-spacing:-.8px; line-height:1}
+  .banner.safe .label{color:var(--safe)} .banner.warn .label{color:var(--warn)} .banner.danger .label{color:var(--danger)}
+  .banner .sub{font-size:15.5px; color:var(--ink2); margin-top:10px}
+  .banner .gauge{text-align:right; flex-shrink:0}
+  .banner .gauge .num{font-family:var(--mono); font-size:46px; font-weight:700; line-height:1}
+  .banner .gauge .cap{font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; margin-top:6px}
+  .banner.danger::after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;box-shadow:inset 0 0 80px -24px var(--danger);animation:alarm 2.4s ease-in-out infinite}
+  @keyframes alarm{0%,100%{opacity:.35}50%{opacity:.85}}
+
+  .override{margin-bottom:20px; padding:18px 22px; border-radius:var(--r); display:flex; gap:14px; align-items:flex-start;
+    border:1px solid var(--danger-l); background:var(--danger-g)}
+  .override svg{flex-shrink:0; stroke:var(--danger); margin-top:1px}
+  .override .ot{font-weight:700; color:var(--danger); font-size:14px; margin-bottom:4px; letter-spacing:.4px}
+  .override .od{font-size:15px; color:#ffd2da; line-height:1.55}
+
+  .cols{display:grid; grid-template-columns:1.05fr 1fr; gap:20px}
+  @media(max-width:820px){.cols{grid-template-columns:1fr}}
+  .panel{overflow:hidden}
+  .panel .ph{padding:16px 22px; border-bottom:1px solid var(--glass-edge); display:flex; align-items:center; gap:10px}
+  .panel .ph .dot{width:8px;height:8px;border-radius:50%;background:var(--violet);box-shadow:0 0 10px var(--violet)}
+  .panel .ph h3{font-size:13px; font-weight:600; letter-spacing:.9px; text-transform:uppercase; color:var(--ink)}
+  .panel .pb{padding:22px}
+
+  .prob{display:flex;flex-direction:column;gap:17px}
+  .prow{display:grid;grid-template-columns:88px 1fr 56px;align-items:center;gap:14px}
+  .prow .pl{font-size:15px;color:var(--ink);text-transform:capitalize;font-weight:500}
+  .prow .ptrack{height:11px;background:rgba(20,14,38,.6);border-radius:7px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+  .prow .pfill{height:100%;border-radius:7px;width:0;transition:width .8s var(--ease);box-shadow:0 0 12px -2px currentColor}
+  .prow .pv{text-align:right;font-family:var(--mono);font-size:14px;color:var(--ink2);font-weight:500}
+
+  .sigs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sigcell{border-radius:13px;padding:15px; background:rgba(30,22,56,.5); border:1px solid var(--glass-edge)}
+  .sigcell .sk{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px;display:flex;align-items:center;gap:7px;font-family:var(--mono)}
+  .sigcell .sk svg{width:14px;height:14px;stroke:var(--violet);fill:none}
+  .sigcell .sv{font-family:var(--mono);font-size:17px;color:var(--ink);word-break:break-all;font-weight:500}
+  .sigcell .sv.flag{color:var(--warn)} .sigcell .sv.alert{color:var(--danger)}
+
+  #campaign{margin-top:20px; display:none}
+  .campstats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--glass-edge);border-bottom:1px solid var(--glass-edge)}
+  @media(max-width:560px){.campstats{grid-template-columns:1fr 1fr}}
+  .cs{padding:18px 20px; background:rgba(28,20,52,.5)}
+  .cs .n{font-family:var(--mono);font-size:32px;font-weight:700;line-height:1;color:var(--danger)}
+  .cs .n.muted{color:var(--violet)}
+  .cs .c{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-top:8px}
+
+  .graphwrap{position:relative; background:radial-gradient(circle at 50% 42%, #1a0f33, #0a0612 75%)}
+  #graph3d{width:100%;height:540px;display:block;cursor:grab}
+  #graph3d:active{cursor:grabbing}
+  .glegend{position:absolute;top:18px;left:20px;display:flex;flex-direction:column;gap:10px; padding:14px 16px; border-radius:13px;
+    background:rgba(15,10,30,.6);backdrop-filter:blur(10px);border:1px solid var(--glass-edge)}
+  .glegend .gi{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink2);font-family:var(--mono)}
+  .glegend .gi i{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+  .ghint{position:absolute;bottom:16px;right:20px;font-size:12px;color:var(--dim);font-family:var(--mono); background:rgba(15,10,30,.55);padding:6px 12px;border-radius:8px}
+  .gcontrols{position:absolute;top:18px;right:20px;display:flex;gap:8px;z-index:6}
+  .gbtn{display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;cursor:pointer;font-family:var(--mono);font-size:12.5px;font-weight:500;
+    color:var(--ink2);background:rgba(15,10,30,.6);backdrop-filter:blur(10px);border:1px solid var(--glass-edge);transition:.16s var(--ease)}
+  .gbtn:hover{color:#fff;border-color:rgba(163,116,255,.55);background:rgba(40,28,72,.7)}
+  .gbtn.active{color:#fff;background:linear-gradient(120deg,rgba(139,92,255,.55),rgba(106,77,255,.55));border-color:rgba(163,116,255,.7);box-shadow:0 0 18px -4px rgba(124,92,255,.8)}
+  .gbtn svg{flex-shrink:0}
+  #tooltip{position:absolute;pointer-events:none;background:rgba(15,10,30,.95);border:1px solid rgba(163,116,255,.4);border-radius:9px;padding:8px 12px;font-family:var(--mono);font-size:12.5px;color:var(--ink);display:none;z-index:5;max-width:280px;word-break:break-all;box-shadow:0 8px 24px -6px rgba(0,0,0,.6)}
+
+  .neighlist{max-height:250px;overflow-y:auto}
+  .neighlist::-webkit-scrollbar{width:9px}
+  .neighlist::-webkit-scrollbar-thumb{background:rgba(120,90,200,.4);border-radius:5px}
+  .nrow{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid rgba(120,90,200,.12)}
+  .nrow:last-child{border:0}
+  .nrow .nd{font-family:var(--mono);font-size:14px;color:var(--ink);word-break:break-all}
+  .nrow .nt{display:flex;align-items:center;gap:11px;flex-shrink:0;margin-left:14px}
+  .nrow .badge2{font-family:var(--mono);font-size:11px;padding:4px 11px;border-radius:7px;background:var(--danger-g);color:var(--danger);border:1px solid var(--danger-l);white-space:nowrap}
+  .nrow .shares{font-family:var(--mono);font-size:12px;color:var(--dim)}
+
+  footer{margin-top:60px;text-align:center;color:var(--dim);font-size:12px;font-family:var(--mono);line-height:1.9}
+  footer a{color:var(--ink2);text-decoration:none}
+
+  @media (prefers-reduced-motion: reduce){
+    .reveal{animation:none;opacity:1;transform:none}
+    .atmos::before,.atmos::after,.blob3{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="atmos"></div><div class="blob3"></div>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/><path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="name">Sentinel<b>.</b></div>
+        <div class="tag">infra threat console</div>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="pill glass"><div class="v">90.4%</div><div class="l">macro-F1</div></div>
+      <div class="pill glass"><div class="v" id="gsize">76,930</div><div class="l">graph domains</div></div>
+      <div class="pill glass"><div class="v up"><span class="pulse-dot"></span>live</div><div class="l">model</div></div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Catch the campaign,<br>not just the <em>domain</em>.</h1>
+    <p>Classify any domain from infrastructure signals alone — before a single byte of content is served — then surface every other domain sharing its attack infrastructure.</p>
+
+    <div class="searchwrap">
+      <div class="search" id="searchbox">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+        <input id="dom" type="text" placeholder="enter a domain…" autocomplete="off" spellcheck="false" aria-label="Domain to analyze">
+        <button id="go" aria-label="Analyze domain">
+          <span class="txt">Analyze</span>
+          <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <svg class="spin" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.5"/></svg>
+        </button>
+      </div>
+      <div class="chips">
+        <span class="lbl">try</span>
+        <span class="chip" data-d="google.com">google.com</span>
+        <span class="chip" data-d="nxxzvvv.weeblysite.com">nxxzvvv.weeblysite.com</span>
+        <span class="chip" data-d="9023485.xyz">9023485.xyz</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading">
+    <div class="scan"><svg viewBox="0 0 24 24" fill="none" stroke="#a374ff" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.5"/></svg></div>
+    <div class="t">probing <b id="ldom">domain</b> — dns · rdap · tls · asn · geoip</div>
+  </div>
+
+  <div id="error">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff5a78" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span id="errtext"></span>
+  </div>
+
+  <div id="out">
+    <div id="banner"></div>
+    <div id="overrideBox"></div>
+
+    <div class="cols">
+      <div class="panel glass reveal" style="animation-delay:.08s">
+        <div class="ph"><span class="dot"></span><h3>Class probabilities</h3></div>
+        <div class="pb"><div class="prob" id="prob"></div></div>
+      </div>
+      <div class="panel glass reveal" style="animation-delay:.16s">
+        <div class="ph"><span class="dot"></span><h3>Infrastructure signals</h3></div>
+        <div class="pb"><div class="sigs" id="sigs"></div></div>
+      </div>
+    </div>
+
+    <div class="panel glass reveal" id="campaign" style="animation-delay:.24s">
+      <div class="ph"><span class="dot" style="background:var(--danger);box-shadow:0 0 10px var(--danger)"></span><h3>Campaign intelligence — 3D shared-infrastructure cluster</h3></div>
+      <div class="campstats" id="campstats"></div>
+      <div class="graphwrap">
+        <canvas id="graph3d"></canvas>
+        <div class="glegend">
+          <div class="gi"><i style="background:#fff;box-shadow:0 0 10px #fff"></i> target domain</div>
+          <div class="gi"><i style="background:#a374ff;box-shadow:0 0 10px #a374ff"></i> infrastructure</div>
+          <div class="gi"><i style="background:#ff5a78;box-shadow:0 0 10px #ff5a78"></i> linked domain</div>
+        </div>
+        <div class="gcontrols">
+          <button id="rotBtn" class="gbtn" aria-pressed="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v6h6"/><path d="M19 20v-6h-6"/><path d="M19 10a8 8 0 0 0-14-3M5 14a8 8 0 0 0 14 3"/></svg>
+            <span id="rotLabel">Rotate</span>
+          </button>
+          <button id="resetBtn" class="gbtn" title="Reset view">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.6L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+        <div class="ghint" id="ghint">click a node to focus · drag to orbit · scroll to zoom</div>
+        <div id="tooltip"></div>
+      </div>
+      <div class="neighlist" id="neighbors"></div>
+    </div>
+  </div>
+
+  <footer>JNCA-D-26-02299 · infrastructure-only pre-deployment detection<br>local analysis · no content inspection · <a href="http://localhost:8000/docs" target="_blank">API</a></footer>
+</div>
+
+<script>
+const API="http://localhost:8000";
+const $=id=>document.getElementById(id);
+const COLORS={benign:"#3ee8b0",phishing:"#ffc24d",malware:"#ff5a78"};
+const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let g3d=null;
+
+fetch(API+"/").then(r=>r.json()).catch(()=>{});
+
+function tier(v){ if(v.includes("benign")&&!v.includes("override"))return"safe"; if(v.includes("phish"))return"warn"; return"danger"; }
+function shieldIcon(t){
+  if(t==="safe")return'<path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/><path d="M9 12l2 2 4-4"/>';
+  if(t==="warn")return'<path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/><path d="M12 9v4M12 16h.01"/>';
+  return'<path d="M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/><path d="M15 9l-6 6M9 9l6 6"/>';
+}
+function subline(t,d){
+  if(t==="safe")return"No malicious infrastructure pattern detected.";
+  if(t==="warn")return"Infrastructure consistent with phishing operations.";
+  if(d.verdict.includes("override"))return"Flagged by campaign graph despite benign classifier score.";
+  return"Infrastructure consistent with malicious operations.";
+}
+
+async function analyze(domain){
+  domain=(domain||"").trim().toLowerCase(); if(!domain)return;
+  $("ldom").textContent=domain;
+  $("out").style.display="none"; $("error").style.display="none"; $("loading").style.display="block";
+  $("searchbox").classList.add("busy"); $("go").disabled=true;
+  try{
+    const r=await fetch(API+"/classify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domain})});
+    if(!r.ok)throw new Error("API "+r.status);
+    render(await r.json());
+  }catch(e){
+    $("loading").style.display="none"; $("error").style.display="flex";
+    $("errtext").textContent="Can't reach the analysis API at "+API+". Make sure the server is running on port 8000. ("+e.message+")";
+  }finally{ $("searchbox").classList.remove("busy"); $("go").disabled=false; }
+}
+
+function render(d){
+  $("loading").style.display="none"; $("out").style.display="block";
+  const t=tier(d.verdict), isOv=d.verdict.includes("override");
+  const labelText=isOv?"MALICIOUS":d.verdict.toUpperCase();
+  const col=t==='safe'?'var(--safe)':t==='warn'?'var(--warn)':'var(--danger)';
+
+  $("banner").innerHTML=`<div class="banner ${t} reveal">
+    <div class="shield"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shieldIcon(t)}</svg></div>
+    <div class="vinfo"><div class="domain">${d.domain}</div><div class="label">${labelText}</div><div class="sub">${subline(t,d)}</div></div>
+    <div class="gauge"><div class="num" style="color:${col}">${(d.confidence*100).toFixed(0)}<span style="font-size:24px">%</span></div><div class="cap">model conf.</div></div>
+  </div>`;
+
+  $("overrideBox").innerHTML=d.override_reason?`<div class="override reveal">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 2 2 20h20z"/><path d="M12 9v5M12 17h.01"/></svg>
+    <div><div class="ot">GRAPH OVERRIDE</div><div class="od">${d.override_reason}</div></div></div>`:"";
+
+  const prob=$("prob"); prob.innerHTML="";
+  Object.entries(d.probabilities).forEach(([k,v])=>{
+    prob.innerHTML+=`<div class="prow"><span class="pl">${k}</span><div class="ptrack"><div class="pfill" data-w="${(v*100).toFixed(1)}" style="background:${COLORS[k]};color:${COLORS[k]}"></div></div><span class="pv">${(v*100).toFixed(1)}%</span></div>`;
+  });
+  requestAnimationFrame(()=>document.querySelectorAll(".pfill").forEach(f=>f.style.width=f.dataset.w+"%"));
+
+  const s=d.signals;
+  const icon={age:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>',cert:'<path d="M12 2l3 3 4 .5L17 9l1 4-3.5 1.5L12 18l-2.5-3.5L6 13l1-4-2-3.5L9 5z"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',net:'<circle cx="12" cy="12" r="3"/><path d="M3 12h6M15 12h6"/>',geo:'<path d="M12 21s7-5.5 7-11a7 7 0 0 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'};
+  const ageCls=s.rdap_domain_age_days===0?"alert":"", leCls=s.tls_has_lets_encrypt?"flag":"";
+  $("sigs").innerHTML=`
+    <div class="sigcell"><div class="sk"><svg viewBox="0 0 24 24" stroke-width="2">${icon.age}</svg>domain age</div><div class="sv ${ageCls}">${s.rdap_domain_age_days} d${s.rdap_domain_age_days===0?' · fresh':''}</div></div>
+    <div class="sigcell"><div class="sk"><svg viewBox="0 0 24 24" stroke-width="2">${icon.cal}</svg>reg. period</div><div class="sv">${s.rdap_reg_period_days} d</div></div>
+    <div class="sigcell"><div class="sk"><svg viewBox="0 0 24 24" stroke-width="2">${icon.cert}</svg>cert validity</div><div class="sv">${s.tls_leaf_validity_days} d</div></div>
+    <div class="sigcell"><div class="sk"><svg viewBox="0 0 24 24" stroke-width="2">${icon.lock}</svg>let's encrypt</div><div class="sv ${leCls}">${s.tls_has_lets_encrypt?'yes':'no'}</div></div>
+    <div class="sigcell"><div class="sk"><svg viewBox="0 0 24 24" stroke-width="2">${icon.net}</svg>ASN org</div><div class="sv">${s.ip_primary_asn_org}</div></div>
+    <div class="sigcell"><div class="sk"><svg viewBox="0 0 24 24" stroke-width="2">${icon.geo}</svg>country</div><div class="sv">${s.ip_primary_country}</div></div>`;
+
+  const c=d.campaign;
+  if(c&&c.in_graph){
+    $("campaign").style.display="block";
+    $("campstats").innerHTML=`
+      <div class="cs"><div class="n">${c.size.toLocaleString()}</div><div class="c">domains in cluster</div></div>
+      <div class="cs"><div class="n">${c.malicious_neighbors}/${c.shown}</div><div class="c">sampled malicious</div></div>
+      <div class="cs"><div class="n">${(c.malicious_ratio*100).toFixed(0)}%</div><div class="c">malicious ratio</div></div>
+      <div class="cs"><div class="n muted">${c.shared_infrastructure.length}</div><div class="c">shared infra points</div></div>`;
+    const nb=$("neighbors"); nb.innerHTML="";
+    c.neighbors.forEach(n=>{ nb.innerHTML+=`<div class="nrow"><span class="nd">${n.domain}</span><span class="nt"><span class="shares">shares ${n.shared_count}</span><span class="badge2">${n.label}</span></span></div>`; });
+    setTimeout(()=>build3D(d.domain,c),60);
+  }else{ $("campaign").style.display="none"; if(g3d){g3d.stop();g3d=null;} }
+  if(!reduce) $("out").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ───── 3D GRAPH — glossy lit orbs with bloom-style halos ───── */
+function build3D(seed,c){
+  if(g3d){g3d.stop();g3d=null;}
+  const canvas=$("graph3d"), wrap=canvas.parentElement;
+  const W=wrap.clientWidth, H=540;
+
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(52,W/H,0.1,2000); cam.position.set(0,0,170);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setSize(W,H,false); renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.85));
+  const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(1,1.2,1.5); scene.add(key);
+  const rim=new THREE.PointLight(0xff6a92,1.4,1000); rim.position.set(-160,-90,80); scene.add(rim);
+  const fill=new THREE.PointLight(0x8a9bff,1.1,1000); fill.position.set(80,-140,-100); scene.add(fill);
+
+  // starfield
+  const sg=new THREE.BufferGeometry(), sp=[];
+  for(let i=0;i<500;i++) sp.push((Math.random()-.5)*1000,(Math.random()-.5)*1000,(Math.random()-.5)*1000);
+  sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0x4a3a7a,size:1.6,transparent:true,opacity:.6})));
+
+  const nodes=[], byId={};
+  const add=(id,type,label)=>{const n={id,type,label,pos:new THREE.Vector3(),obj:null};nodes.push(n);byId[id]=n;return n;};
+  const seedN=add(seed,"seed","TARGET");
+  c.shared_infrastructure.forEach(i=>add(i.id,"infra",i.id.replace(/^.*?:/,"")));
+  c.neighbors.slice(0,24).forEach(n=>add(n.domain,"neigh",n.domain));
+
+  const infra=nodes.filter(n=>n.type==="infra"), neigh=nodes.filter(n=>n.type==="neigh");
+  seedN.pos.set(0,0,0);
+  const fib=(arr,R)=>{const n=arr.length;arr.forEach((nd,i)=>{const y=1-(i/Math.max(n-1,1))*2,r=Math.sqrt(1-y*y),phi=i*2.399963;nd.pos.set(Math.cos(phi)*r*R,y*R,Math.sin(phi)*r*R);});};
+  fib(infra,50); fib(neigh,98);
+
+  const links=[]; infra.forEach(i=>links.push([seedN,i]));
+  c.neighbors.slice(0,24).forEach(nn=>{const tg=byId[nn.domain]; if(!tg)return;
+    let linked=false; (nn.via||[]).slice(0,2).forEach(v=>{if(byId[v]){links.push([tg,byId[v]]);linked=true;}});
+    if(!linked)links.push([tg,seedN]);
+  });
+
+  const root=new THREE.Group(); scene.add(root);
+
+  // glowing link tubes
+  links.forEach(([a,b])=>{
+    const g=new THREE.BufferGeometry().setFromPoints([a.pos,b.pos]);
+    root.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:0x7a5ac0,transparent:true,opacity:.28})));
+  });
+
+  // halo sprite
+  function halo(r,g,b){
+    const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
+    const gr=x.createRadialGradient(64,64,0,64,64,64);
+    gr.addColorStop(0,`rgba(${r},${g},${b},.95)`);gr.addColorStop(.25,`rgba(${r},${g},${b},.55)`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+    x.fillStyle=gr;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(cv);
+  }
+  const H_S=halo(255,255,255),H_I=halo(163,116,255),H_N=halo(255,90,120);
+  const halos={seed:H_S,infra:H_I,neigh:H_N};
+  const cols={seed:0xffffff,infra:0xa374ff,neigh:0xff5a78};
+  const sizes={seed:7,infra:4.4,neigh:3.4};
+
+  nodes.forEach(n=>{
+    const grp=new THREE.Group(); grp.position.copy(n.pos);
+    const baseCol=new THREE.Color(cols[n.type]);
+    const mat=new THREE.MeshPhongMaterial({
+      color:baseCol.clone(),
+      emissive:baseCol.clone().multiplyScalar(0.45),
+      specular:0xffffff, shininess:90
+    });
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(sizes[n.type],40,40),mat);
+    grp.add(mesh);
+    const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:halos[n.type],transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
+    spr.scale.setScalar(sizes[n.type]*4.5); grp.add(spr);
+    n.obj=mesh; n.grp=grp; n.halo=spr; n.mat=mat; n.baseCol=baseCol; mesh.userData=n; root.add(grp);
+  });
+
+  const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
+  let rot={x:0.32,y:0.4}, drag=false, last={x:0,y:0}, moved=false;
+  let autoRotate=false;
+  let dist=185, targetDist=185;
+  let lookAt=new THREE.Vector3(0,0,0);
+  let lookGoal=new THREE.Vector3(0,0,0);
+  let focused=null;
+
+  function setFocus(n){
+    focused=n;
+    nodes.forEach(o=>{
+      if(!n){ o.targetScale=1; o.mat.color.copy(o.baseCol); o.mat.emissive.copy(o.baseCol).multiplyScalar(.45); o.halo.material.opacity=.9; }
+      else if(o===n){ o.targetScale=3.0; o.mat.color.copy(o.baseCol).multiplyScalar(1.25); o.mat.emissive.copy(o.baseCol).multiplyScalar(.7); o.halo.material.opacity=1; }
+      else { o.targetScale=.5; o.mat.color.copy(o.baseCol).multiplyScalar(.4); o.mat.emissive.copy(o.baseCol).multiplyScalar(.15); o.halo.material.opacity=.1; }
+    });
+    if(n){ lookGoal.copy(n.pos); targetDist=n.type==="seed"?95:52; $("ghint").textContent="click empty space to zoom out"; }
+    else { lookGoal.set(0,0,0); targetDist=185; $("ghint").textContent="click a node to focus · drag to orbit · scroll to zoom"; }
+  }
+  // init target scales
+  nodes.forEach(o=>{o.targetScale=1; o.curScale=1;});
+
+  const down=e=>{drag=true;moved=false;const cx=e.clientX??e.touches[0].clientX,cy=e.clientY??e.touches[0].clientY;last.x=cx;last.y=cy;};
+  const up=()=>{drag=false;};
+  const move=e=>{const cx=e.clientX??(e.touches&&e.touches[0].clientX),cy=e.clientY??(e.touches&&e.touches[0].clientY);if(cx==null)return;
+    if(drag){const dx=cx-last.x,dy=cy-last.y; if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
+      rot.y+=dx*.006;rot.x+=dy*.006;rot.x=Math.max(-1.35,Math.min(1.35,rot.x));last.x=cx;last.y=cy;}
+    const rect=canvas.getBoundingClientRect();mouse.x=((cx-rect.left)/rect.width)*2-1;mouse.y=-((cy-rect.top)/rect.height)*2+1;
+    ray.setFromCamera(mouse,cam);const hit=ray.intersectObjects(nodes.map(n=>n.obj));const tip=$("tooltip");
+    if(hit.length){canvas.style.cursor="pointer";const n=hit[0].object.userData;tip.style.display="block";tip.textContent=(n.type==="seed"?"TARGET · ":n.type==="infra"?"INFRA · ":"DOMAIN · ")+n.id;tip.style.left=(cx-rect.left+14)+"px";tip.style.top=(cy-rect.top+14)+"px";}
+    else {canvas.style.cursor=drag?"grabbing":"grab";tip.style.display="none";}
+  };
+  const click=e=>{
+    if(moved)return;
+    const cx=e.clientX,cy=e.clientY,rect=canvas.getBoundingClientRect();
+    mouse.x=((cx-rect.left)/rect.width)*2-1;mouse.y=-((cy-rect.top)/rect.height)*2+1;
+    ray.setFromCamera(mouse,cam);const hit=ray.intersectObjects(nodes.map(n=>n.obj));
+    if(hit.length) setFocus(hit[0].object.userData); else setFocus(null);
+  };
+  const wheel=e=>{e.preventDefault();targetDist+=e.deltaY*.10;targetDist=Math.max(45,Math.min(460,targetDist));};
+  canvas.addEventListener('mousedown',down);window.addEventListener('mouseup',up);
+  canvas.addEventListener('mousemove',move);canvas.addEventListener('click',click);
+  canvas.addEventListener('wheel',wheel,{passive:false});
+  canvas.addEventListener('touchstart',down,{passive:true});window.addEventListener('touchend',up);canvas.addEventListener('touchmove',move,{passive:true});
+
+  const rotBtn=$("rotBtn"), resetBtn=$("resetBtn");
+  rotBtn.onclick=()=>{autoRotate=!autoRotate;rotBtn.classList.toggle("active",autoRotate);rotBtn.setAttribute("aria-pressed",autoRotate);$("rotLabel").textContent=autoRotate?"Rotating":"Rotate";};
+  resetBtn.onclick=()=>{setFocus(null);rot.x=0.32;rot.y=0.4;};
+
+  let raf;
+  (function loop(){
+    if(autoRotate && !focused && !drag) rot.y+=0.0022;
+    dist+=(targetDist-dist)*0.08;
+    lookAt.lerp(lookGoal,0.09);
+    // smooth per-node scale pop
+    nodes.forEach(o=>{ o.curScale+=((o.targetScale||1)-o.curScale)*0.18; o.grp.scale.setScalar(o.curScale); });
+    cam.position.set(
+      Math.sin(rot.y)*Math.cos(rot.x)*dist + lookAt.x,
+      Math.sin(rot.x)*dist + lookAt.y,
+      Math.cos(rot.y)*Math.cos(rot.x)*dist + lookAt.z
+    );
+    cam.lookAt(lookAt); renderer.render(scene,cam); raf=requestAnimationFrame(loop);
+  })();
+  const onResize=()=>{const w=wrap.clientWidth;renderer.setSize(w,H,false);cam.aspect=w/H;cam.updateProjectionMatrix();};
+  window.addEventListener('resize',onResize);
+  g3d={stop(){cancelAnimationFrame(raf);window.removeEventListener('resize',onResize);renderer.dispose();}};
+}
+
+$("go").onclick=()=>analyze($("dom").value);
+$("dom").addEventListener("keydown",e=>{if(e.key==="Enter")analyze($("dom").value);});
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("dom").value=c.dataset.d;analyze(c.dataset.d);});
+</script>
+</body>
+</html>
